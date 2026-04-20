@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>复用器械再处理时间缺口监控平台</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 100%);
+            color: white;
+            padding: 24px 0;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            opacity: 0.85;
+            margin-top: 4px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #e0e0e0;
+        }
+
+        .status-dot.connected {
+            background: #4caf50;
+            box-shadow: 0 0 6px #4caf50;
+        }
+
+        .status-dot.error {
+            background: #f44336;
+            box-shadow: 0 0 6px #f44336;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1e3a5f;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e8ecf0;
+        }
+
+        .upload-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .upload-box {
+            border: 2px dashed #d0d7de;
+            border-radius: 8px;
+            padding: 32px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .upload-box:hover {
+            border-color: #2d5a87;
+            background: #f8fafc;
+        }
+
+        .upload-box.dragover {
+            border-color: #2d5a87;
+            background: #e8f4fc;
+        }
+
+        .upload-box.has-file {
+            border-color: #4caf50;
+            background: #f0f9f0;
+        }
+
+        .upload-section {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .file-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .file-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            background: #e8f4fc;
+            border: 1px solid #2d5a87;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #1e3a5f;
+            max-width: 200px;
+        }
+
+        .file-item-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-item-remove {
+            background: none;
+            border: none;
+            color: #c62828;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 0;
+            line-height: 1;
+        }
+
+        .file-item-remove:hover {
+            color: #f44336;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .upload-text {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .upload-text strong {
+            color: #2d5a87;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-name {
+            margin-top: 12px;
+            font-size: 13px;
+            color: #4caf50;
+            word-break: break-all;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #2d5a87;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1e3a5f;
+        }
+
+        .btn-primary:disabled {
+            background: #a0aec0;
+            cursor: not-allowed;
+        }
+
+        .btn-success {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #388e3c;
+        }
+
+        .btn-outline {
+            background: white;
+            color: #2d5a87;
+            border: 1px solid #2d5a87;
+        }
+
+        .btn-outline:hover {
+            background: #f0f7fc;
+        }
+
+        .action-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #1e3a5f;
+        }
+
+        .stat-value.warning {
+            color: #ff9800;
+        }
+
+        .stat-value.danger {
+            color: #f44336;
+        }
+
+        .stat-value.success {
+            color: #4caf50;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .filter-select {
+            padding: 8px 12px;
+            border: 1px solid #d0d7de;
+            border-radius: 4px;
+            font-size: 13px;
+            min-width: 160px;
+            background: white;
+        }
+
+        .filter-select:focus {
+            outline: none;
+            border-color: #2d5a87;
+        }
+
+        .search-input {
+            padding: 8px 12px;
+            border: 1px solid #d0d7de;
+            border-radius: 4px;
+            font-size: 13px;
+            min-width: 200px;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #2d5a87;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #f8fafc;
+            padding: 12px 10px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 13px;
+            color: #1e3a5f;
+            border-bottom: 2px solid #e8ecf0;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 12px 10px;
+            border-bottom: 1px solid #e8ecf0;
+            font-size: 13px;
+        }
+
+        tr:hover {
+            background: #f8fafc;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .badge-danger {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .badge-warning {
+            background: #fff3e0;
+            color: #e65100;
+        }
+
+        .badge-info {
+            background: #e3f2fd;
+            color: #1565c0;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .chart-container {
+            height: 300px;
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .tab-bar {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #e8ecf0;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            border: none;
+            background: none;
+            font-size: 14px;
+            cursor: pointer;
+            color: #666;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+        }
+
+        .tab-btn:hover {
+            color: #2d5a87;
+        }
+
+        .tab-btn.active {
+            color: #2d5a87;
+            border-bottom-color: #2d5a87;
+            font-weight: 600;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .loading::before {
+            content: "";
+            width: 24px;
+            height: 24px;
+            border: 3px solid #e8ecf0;
+            border-top-color: #2d5a87;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 12px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .message {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+
+        .message-error {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ffcdd2;
+        }
+
+        .message-success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #c8e6c9;
+        }
+
+        .message-info {
+            background: #e3f2fd;
+            color: #1565c0;
+            border: 1px solid #bbdefb;
+        }
+
+        @media (max-width: 1024px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .upload-area {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            header .container {
+                flex-direction: column;
+                gap: 12px;
+                text-align: center;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .filter-bar {
+                flex-direction: column;
+            }
+
+            .filter-select, .search-input {
+                width: 100%;
+            }
+
+            .export-buttons {
+                flex-wrap: wrap;
+            }
+
+            .action-bar {
+                flex-direction: column;
+                gap: 12px;
+            }
+        }
+
+        .unlinked-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 16px;
+        }
+
+        .unlinked-table th, .unlinked-table td {
+            padding: 10px 8px;
+            border: 1px solid #e8ecf0;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        .unlinked-table th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: #1e3a5f;
+        }
+
+        .unlinked-table tr:hover {
+            background: #f8fafc;
+        }
+
+        @media print {
+            header, .upload-area, .action-bar, .filter-bar {
+                display: none;
+            }
+
+            .card {
+                box-shadow: none;
+                border: 1px solid #ddd;
+            }
+
+            table {
+                font-size: 11px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div>
+                <h1>复用器械再处理时间缺口监控平台</h1>
+                <div class="subtitle">CSSD 消毒供应中心 · 手术室器械追溯 · 合规监控</div>
+            </div>
+            <div class="status-indicator">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">未连接</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div id="messageBox"></div>
+
+        <!-- 文件上传区 -->
+        <div class="card" id="uploadCard">
+            <div class="card-title">数据文件上传</div>
+            <div class="upload-area">
+                <div class="upload-section">
+                    <div class="upload-box" id="cssdUploadBox">
+                        <div class="upload-icon">📁</div>
+                        <div class="upload-text">
+                            <strong>点击添加</strong> 或拖拽文件到此处<br>
+                            CSSD 批处理记录（CSV 或 Excel）
+                        </div>
+                        <input type="file" class="file-input" id="cssdFileInput" accept=".csv,.xlsx,.xls" multiple>
+                    </div>
+                    <div class="file-list" id="cssdFileList"></div>
+                </div>
+                <div class="upload-section">
+                    <div class="upload-box" id="surgeryUploadBox">
+                        <div class="upload-icon">🏥</div>
+                        <div class="upload-text">
+                            <strong>点击添加</strong> 或拖拽文件到此处<br>
+                            手术室器械领用记录（CSV 或 Excel）
+                        </div>
+                        <input type="file" class="file-input" id="surgeryFileInput" accept=".csv,.xlsx,.xls" multiple>
+                    </div>
+                    <div class="file-list" id="surgeryFileList"></div>
+                </div>
+            </div>
+            <div class="action-bar">
+                <div>
+                    <button class="btn btn-primary" id="uploadBtn" onclick="uploadFiles()">
+                        <span>⬆️</span> 上传文件
+                    </button>
+                    <button class="btn btn-success" id="analyzeBtn" onclick="analyzeData()" disabled>
+                        <span>🔍</span> 执行分析
+                    </button>
+                </div>
+                <button class="btn btn-outline" onclick="window.print()">
+                    <span>🖨️</span> 打印本页
+                </button>
+            </div>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="stats-grid hidden" id="statsGrid">
+            <div class="stat-card">
+                <div class="stat-value" id="totalBatches">-</div>
+                <div class="stat-label">总批次数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value warning" id="violatingBatches">-</div>
+                <div class="stat-label">违规批次数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value success" id="complianceRate">-</div>
+                <div class="stat-label">合规率</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value danger" id="totalViolations">-</div>
+                <div class="stat-label">违规条目数</div>
+            </div>
+        </div>
+
+        <!-- 图表区 -->
+        <div class="card hidden" id="chartsCard">
+            <div class="card-title">统计分析</div>
+            <div class="charts-grid">
+                <div class="chart-container" id="trendChart"></div>
+                <div class="chart-container" id="pieChart"></div>
+            </div>
+        </div>
+
+        <!-- 标签页 -->
+        <div class="card hidden" id="ledgerCard">
+            <div class="tab-bar">
+                <button class="tab-btn active" onclick="showTab('ledger')">违规台账</button>
+                <button class="tab-btn" onclick="showTab('unlinked')">未关联数据</button>
+            </div>
+
+            <div id="ledgerTab" class="tab-content active">
+                <div class="filter-bar">
+                    <select class="filter-select" id="violationTypeFilter" onchange="filterLedger()">
+                        <option value="">全部违规类型</option>
+                    </select>
+                    <input type="text" class="search-input" id="searchInput" placeholder="搜索批次号、患者ID..." oninput="filterLedger()">
+                    <div class="export-buttons">
+                        <button class="btn btn-outline" onclick="exportData('csv')">导出 CSV</button>
+                        <button class="btn btn-outline" onclick="exportData('excel')">导出 Excel</button>
+                        <button class="btn btn-outline" onclick="exportData('html')">导出 HTML</button>
+                    </div>
+                </div>
+                <div id="ledgerTableContainer">
+                    <table id="ledgerTable">
+                        <thead>
+                            <tr>
+                                <th>批次号</th>
+                                <th>违规类型</th>
+                                <th>违规描述</th>
+                                <th>实际值</th>
+                                <th>阈值</th>
+                                <th>单位</th>
+                                <th>严重程度</th>
+                                <th>违规环节</th>
+                                <th>患者ID</th>
+                                <th>手术间</th>
+                                <th>发现时间</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ledgerTableBody">
+                        </tbody>
+                    </table>
+                </div>
+                <div id="ledgerEmpty" class="empty-state hidden">
+                    <div class="empty-state-icon">✅</div>
+                    <div>暂无违规记录</div>
+                </div>
+            </div>
+
+            <div id="unlinkedTab" class="tab-content">
+                <div class="filter-bar">
+                    <div class="export-buttons">
+                        <button class="btn btn-outline" onclick="exportUnlinked('csv')">导出未关联数据</button>
+                    </div>
+                </div>
+                <div id="unlinkedContainer">
+                    <div id="unlinkedStats"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 状态变量
+        let currentLedger = [];
+        let violationTypes = [];
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            checkHealth();
+            setupDragDrop();
+        });
+
+        // 健康检查
+        async function checkHealth() {
+            try {
+                const res = await fetch('/api/health');
+                const data = await res.json();
+                updateStatus(true, '已连接');
+            } catch (e) {
+                updateStatus(false, '未连接');
+            }
+        }
+
+        function updateStatus(connected, text) {
+            const dot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            dot.className = 'status-dot' + (connected ? ' connected' : ' error');
+            statusText.textContent = text;
+        }
+
+        // 拖拽上传
+        function setupDragDrop() {
+            const cssdBox = document.getElementById('cssdUploadBox');
+            const surgeryBox = document.getElementById('surgeryUploadBox');
+
+            [cssdBox, surgeryBox].forEach(box => {
+                box.addEventListener('dragover', e => {
+                    e.preventDefault();
+                    box.classList.add('dragover');
+                });
+                box.addEventListener('dragleave', e => {
+                    box.classList.remove('dragover');
+                });
+                box.addEventListener('drop', e => {
+                    e.preventDefault();
+                    box.classList.remove('dragover');
+                    const files = e.dataTransfer.files;
+                    if (files.length > 0) {
+                        handleFileSelect(files[0], box.id === 'cssdUploadBox' ? 'cssd' : 'surgery');
+                    }
+                });
+            });
+
+            document.getElementById('cssdFileInput').addEventListener('change', e => {
+                handleFileSelect(Array.from(e.target.files), 'cssd');
+            });
+
+            document.getElementById('surgeryFileInput').addEventListener('change', e => {
+                handleFileSelect(Array.from(e.target.files), 'surgery');
+            });
+        }
+
+        let selectedFiles = { cssd: [], surgery: [] };
+
+        function handleFileSelect(files, type) {
+            if (!files || files.length === 0) return;
+            const list = selectedFiles[type];
+            for (const file of files) {
+                // 避免重复添加
+                if (!list.some(f => f.name === file.name && f.size === file.size)) {
+                    list.push(file);
+                }
+            }
+            renderFileList(type);
+            updateAnalyzeButton();
+        }
+
+        function removeFile(type, index) {
+            selectedFiles[type].splice(index, 1);
+            renderFileList(type);
+            updateAnalyzeButton();
+        }
+
+        function renderFileList(type) {
+            const listEl = document.getElementById(type === 'cssd' ? 'cssdFileList' : 'surgeryFileList');
+            const files = selectedFiles[type];
+            listEl.innerHTML = files.map((file, i) => `
+                <div class="file-item">
+                    <span class="file-item-name" title="${file.name}">${file.name}</span>
+                    <button class="file-item-remove" onclick="removeFile('${type}', ${i})" title="移除">×</button>
+                </div>
+            `).join('');
+
+            const boxEl = document.getElementById(type === 'cssd' ? 'cssdUploadBox' : 'surgeryUploadBox');
+            if (files.length > 0) {
+                boxEl.classList.add('has-file');
+            } else {
+                boxEl.classList.remove('has-file');
+            }
+        }
+
+        function updateAnalyzeButton() {
+            const btn = document.getElementById('analyzeBtn');
+            btn.disabled = selectedFiles.cssd.length === 0 || selectedFiles.surgery.length === 0;
+        }
+
+        // 上传文件（支持多文件批量上传）
+        async function uploadFiles() {
+            if (selectedFiles.cssd.length === 0 || selectedFiles.surgery.length === 0) {
+                showMessage('请同时上传 CSSD 和手术室文件（至少各一个）', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('uploadBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> 上传中...';
+
+            try {
+                const formData = new FormData();
+                // 追加多个 CSSD 文件
+                for (const file of selectedFiles.cssd) {
+                    formData.append('cssd_file', file);
+                }
+                // 追加多个手术室文件
+                for (const file of selectedFiles.surgery) {
+                    formData.append('surgery_file', file);
+                }
+
+                const res = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    showMessage(`文件上传成功（${selectedFiles.cssd.length} 个 CSSD，${selectedFiles.surgery.length} 个手术室）`, 'success');
+                    document.getElementById('analyzeBtn').disabled = false;
+                } else {
+                    showMessage('上传失败: ' + data.error, 'error');
+                }
+            } catch (e) {
+                showMessage('上传失败: ' + e.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span>⬆️</span> 上传文件';
+            }
+        }
+
+        // 执行分析
+        async function analyzeData() {
+            const btn = document.getElementById('analyzeBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> 分析中...';
+
+            try {
+                const res = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    showMessage('分析完成', 'success');
+                    updateStats(data.summary);
+                    await loadLedger();
+                    await loadCharts();
+                    document.getElementById('statsGrid').classList.remove('hidden');
+                    document.getElementById('chartsCard').classList.remove('hidden');
+                    document.getElementById('ledgerCard').classList.remove('hidden');
+                } else {
+                    showMessage('分析失败: ' + data.error, 'error');
+                }
+            } catch (e) {
+                showMessage('分析失败: ' + e.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span>🔍</span> 执行分析';
+            }
+        }
+
+        function updateStats(summary) {
+            document.getElementById('totalBatches').textContent = summary.total_batches || 0;
+            document.getElementById('violatingBatches').textContent = summary.violating_batches || 0;
+            document.getElementById('complianceRate').textContent = ((summary.compliance_rate || 0) * 100).toFixed(1) + '%';
+            document.getElementById('totalViolations').textContent = summary.total_violations || 0;
+        }
+
+        // 加载台账
+        async function loadLedger() {
+            try {
+                const res = await fetch('/api/ledger');
+                const data = await res.json();
+
+                if (data.success) {
+                    currentLedger = data.ledger || [];
+                    populateViolationTypes();
+                    renderLedgerTable(currentLedger);
+                }
+            } catch (e) {
+                console.error('加载台账失败:', e);
+            }
+        }
+
+        function populateViolationTypes() {
+            const select = document.getElementById('violationTypeFilter');
+            const types = [...new Set(currentLedger.map(item => item.violation_type))];
+            violationTypes = types;
+
+            select.innerHTML = '<option value="">全部违规类型</option>';
+            types.forEach(type => {
+                const option = document.createElement('option');
+                option.value = type;
+                option.textContent = getViolationTypeName(type);
+                select.appendChild(option);
+            });
+        }
+
+        function getViolationTypeName(type) {
+            const names = {
+                'RECOVERY_TO_CLEAN_DELAY': '回收到清洗等待超时',
+                'CLEAN_TIME_SHORT': '清洗时间不足',
+                'DISINFECT_TIME_SHORT': '消毒时间不足',
+                'STERILIZE_TIME_SHORT': '灭菌时间不足',
+                'DRY_TIME_SHORT': '干燥时间不足',
+                'TOTAL_TIME_SHORT': '总处理时间不足',
+                'STERILIZE_TEMP_LOW': '灭菌温度不达标',
+                'STERILIZE_PRESSURE_LOW': '灭菌压力不达标'
+            };
+            return names[type] || type;
+        }
+
+        function renderLedgerTable(ledger) {
+            const tbody = document.getElementById('ledgerTableBody');
+            const emptyEl = document.getElementById('ledgerEmpty');
+            const tableEl = document.getElementById('ledgerTable');
+
+            if (!ledger || ledger.length === 0) {
+                tbody.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                tableEl.classList.add('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            tableEl.classList.remove('hidden');
+
+            tbody.innerHTML = ledger.map(item => {
+                const severity = item.severity || 0;
+                const badgeClass = severity >= 5 ? 'badge-danger' : severity >= 3 ? 'badge-warning' : 'badge-info';
+                const severityText = severity >= 5 ? '高' : severity >= 3 ? '中' : '低';
+
+                return `
+                    <tr>
+                        <td>${escapeHtml(item.batch_id || '')}</td>
+                        <td><span class="badge badge-info">${getViolationTypeName(item.violation_type || '')}</span></td>
+                        <td>${escapeHtml(item.description || '')}</td>
+                        <td style="color: ${severity >= 5 ? '#f44336' : 'inherit'}">${item.actual_value ?? '-'}</td>
+                        <td>${item.threshold ?? '-'}</td>
+                        <td>${escapeHtml(item.unit || '')}</td>
+                        <td><span class="badge ${badgeClass}">${severityText}</span></td>
+                        <td>${escapeHtml(item.link || '')}</td>
+                        <td>${escapeHtml(item.patient_id || '-')}</td>
+                        <td>${escapeHtml(item.surgery_room || '-')}</td>
+                        <td>${formatDate(item.detected_time)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function filterLedger() {
+            const typeFilter = document.getElementById('violationTypeFilter').value;
+            const searchText = document.getElementById('searchInput').value.toLowerCase();
+
+            let filtered = currentLedger;
+
+            if (typeFilter) {
+                filtered = filtered.filter(item => item.violation_type === typeFilter);
+            }
+
+            if (searchText) {
+                filtered = filtered.filter(item =>
+                    (item.batch_id || '').toLowerCase().includes(searchText) ||
+                    (item.patient_id || '').toLowerCase().includes(searchText) ||
+                    (item.description || '').toLowerCase().includes(searchText)
+                );
+            }
+
+            renderLedgerTable(filtered);
+        }
+
+        // 导出数据
+        async function exportData(format) {
+            try {
+                const res = await fetch('/api/export', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ format })
+                });
+
+                if (res.ok) {
+                    const blob = await res.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `violations_${new Date().toISOString().slice(0,10)}.${format}`;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                    showMessage('导出成功', 'success');
+                } else {
+                    showMessage('导出失败', 'error');
+                }
+            } catch (e) {
+                showMessage('导出失败: ' + e.message, 'error');
+            }
+        }
+
+        function exportUnlinked(format) {
+            fetchUnlinkedData().then(data => {
+                if (!data || (!data.unlinked_cssd.length && !data.unlinked_surgery.length)) {
+                    showMessage('无未关联数据', 'info');
+                    return;
+                }
+
+                let csvContent = '';
+                if (data.unlinked_cssd.length > 0) {
+                    csvContent += '=== 未关联 CSSD 记录 ===\n';
+                    csvContent += '批次号,回收时间,发放时间\n';
+                    data.unlinked_cssd.forEach(r => {
+                        csvContent += `${r.batch_id},${r.recovery_time || ''},${r.issue_time || ''}\n`;
+                    });
+                    csvContent += '\n';
+                }
+
+                if (data.unlinked_surgery.length > 0) {
+                    csvContent += '=== 未关联手术室记录 ===\n';
+                    csvContent += '批次号,患者ID,手术间,领用时间,归还时间\n';
+                    data.unlinked_surgery.forEach(r => {
+                        csvContent += `${r.batch_id},${r.patient_id || ''},${r.surgery_room || ''},${r.pickup_time || ''},${r.return_time || ''}\n`;
+                    });
+                }
+
+                const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8-sig' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `unlinked_${new Date().toISOString().slice(0,10)}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showMessage('导出成功', 'success');
+            }).catch(e => {
+                showMessage('导出失败: ' + e.message, 'error');
+            });
+        }
+
+        async function fetchUnlinkedData() {
+            const res = await fetch('/api/unlinked');
+            return await res.json();
+        }
+
+        async function loadUnlinkedTab() {
+            try {
+                const data = await fetchUnlinkedData();
+                const stats = data.stats || { cssd_count: 0, surgery_count: 0 };
+
+                document.getElementById('unlinkedStats').innerHTML = `
+                    <div class="stats-grid" style="margin-bottom: 16px;">
+                        <div class="stat-card">
+                            <div class="stat-value">${stats.cssd_count || 0}</div>
+                            <div class="stat-label">未关联 CSSD 记录</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">${stats.surgery_count || 0}</div>
+                            <div class="stat-label">未关联手术室记录</div>
+                        </div>
+                    </div>
+                    <div style="margin-bottom: 16px; color: #666; font-size: 13px;">
+                        未关联记录可能是：外院器械、紧急处理、数据缺失或系统对接问题
+                    </div>
+                `;
+
+                // 显示未关联记录详情
+                let html = '';
+
+                if (data.unlinked_cssd && data.unlinked_cssd.length > 0) {
+                    html += '<h4 style="margin: 16px 0 8px;">未关联 CSSD 记录</h4>';
+                    html += '<table class="unlinked-table"><thead><tr><th>批次号</th><th>回收时间</th><th>发放时间</th></tr></thead><tbody>';
+                    data.unlinked_cssd.forEach(r => {
+                        html += `<tr><td>${escapeHtml(r.batch_id || '')}</td><td>${r.recovery_time || '-'}</td><td>${r.issue_time || '-'}</td></tr>`;
+                    });
+                    html += '</tbody></table>';
+                }
+
+                if (data.unlinked_surgery && data.unlinked_surgery.length > 0) {
+                    html += '<h4 style="margin: 16px 0 8px;">未关联手术室记录</h4>';
+                    html += '<table class="unlinked-table"><thead><tr><th>批次号</th><th>患者ID</th><th>手术间</th><th>领用时间</th><th>归还时间</th></tr></thead><tbody>';
+                    data.unlinked_surgery.forEach(r => {
+                        html += `<tr><td>${escapeHtml(r.batch_id || '')}</td><td>${escapeHtml(r.patient_id || '-')}</td><td>${escapeHtml(r.surgery_room || '-')}</td><td>${r.pickup_time || '-'}</td><td>${r.return_time || '-'}</td></tr>`;
+                    });
+                    html += '</tbody></table>';
+                }
+
+                if (!html) {
+                    html = '<div class="empty-state">无未关联数据</div>';
+                }
+
+                document.getElementById('unlinkedContainer').innerHTML += html;
+
+            } catch (e) {
+                console.error('加载未关联数据失败:', e);
+                document.getElementById('unlinkedStats').innerHTML = '<div class="message message-error">加载失败: ' + escapeHtml(e.message) + '</div>';
+            }
+        }
+
+        // 加载图表
+        async function loadCharts() {
+            await Promise.all([loadTrendChart(), loadPieChart()]);
+        }
+
+        async function loadTrendChart() {
+            try {
+                const res = await fetch('/api/trend?period=month');
+                const data = await res.json();
+
+                if (!data.success) return;
+
+                const chart = echarts.init(document.getElementById('trendChart'));
+                const trend = data.trend;
+
+                const option = {
+                    title: {
+                        text: '违规趋势（月度）',
+                        left: 'center',
+                        textStyle: { fontSize: 14 }
+                    },
+                    tooltip: { trigger: 'axis' },
+                    legend: {
+                        data: trend.violation_types.map(t => getViolationTypeName(t)),
+                        bottom: 0,
+                        type: 'scroll'
+                    },
+                    grid: { left: '3%', right: '4%', bottom: '15%', top: '15%', containLabel: true },
+                    xAxis: {
+                        type: 'category',
+                        data: trend.xAxis_data,
+                        boundaryGap: false
+                    },
+                    yAxis: { type: 'value', name: '违规次数' },
+                    series: trend.series_data.map((s, i) => ({
+                        ...s,
+                        name: getViolationTypeName(trend.violation_types[i]),
+                        type: 'line',
+                        smooth: true
+                    }))
+                };
+
+                chart.setOption(option);
+                window.addEventListener('resize', () => chart.resize());
+            } catch (e) {
+                console.error('加载趋势图失败:', e);
+            }
+        }
+
+        async function loadPieChart() {
+            try {
+                const res = await fetch('/api/summary?period=month');
+                const data = await res.json();
+
+                if (!data.success) return;
+
+                const summary = data.summary;
+                const byType = summary.by_violation_type || [];
+
+                if (byType.length === 0) return;
+
+                const chart = echarts.init(document.getElementById('pieChart'));
+
+                const option = {
+                    title: {
+                        text: '违规类型分布',
+                        left: 'center',
+                        textStyle: { fontSize: 14 }
+                    },
+                    tooltip: {
+                        trigger: 'item',
+                        formatter: '{b}: {c} ({d}%)'
+                    },
+                    legend: {
+                        orient: 'vertical',
+                        right: '5%',
+                        top: 'center',
+                        type: 'scroll'
+                    },
+                    series: [{
+                        type: 'pie',
+                        radius: ['40%', '70%'],
+                        center: ['35%', '50%'],
+                        avoidLabelOverlap: true,
+                        itemStyle: {
+                            borderRadius: 4,
+                            borderColor: '#fff',
+                            borderWidth: 2
+                        },
+                        label: { show: false },
+                        emphasis: {
+                            label: { show: true, fontSize: 14, fontWeight: 'bold' }
+                        },
+                        data: byType.map((item, i) => ({
+                            name: getViolationTypeName(item.violation_type),
+                            value: item.count
+                        }))
+                    }]
+                };
+
+                chart.setOption(option);
+                window.addEventListener('resize', () => chart.resize());
+            } catch (e) {
+                console.error('加载饼图失败:', e);
+            }
+        }
+
+        // 标签页切换
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent.includes(tabName === 'ledger' ? '违规台账' : '未关联数据'));
+            });
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.toggle('active', content.id === tabName + 'Tab');
+            });
+
+            // 如果切换到未关联标签，加载数据
+            if (tabName === 'unlinked') {
+                loadUnlinkedTab();
+            }
+        }
+
+        // 工具函数
+        function showMessage(text, type) {
+            const box = document.getElementById('messageBox');
+            box.innerHTML = `<div class="message message-${type}">${escapeHtml(text)}</div>`;
+            setTimeout(() => { box.innerHTML = ''; }, 5000);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const d = new Date(dateStr);
+            return d.toLocaleString('zh-CN');
+        }
+    </script>
+</body>
+</html>
